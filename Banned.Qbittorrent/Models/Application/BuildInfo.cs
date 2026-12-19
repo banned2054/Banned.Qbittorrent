@@ -25,6 +25,10 @@ public class BuildInfo
     public string? OpenSslVersion { get; set; }
 
     /// <summary>Qt 版本。<br/>Qt version.</summary>
+    /// <remarks>
+    /// qBittorrent 5.3.1 起返回运行时实际加载的 Qt 库版本；更早版本返回编译时的 Qt 版本。<br/>
+    /// qBittorrent 5.3.1 and later report the runtime Qt library version; earlier versions report the build-time Qt version.
+    /// </remarks>
     [JsonPropertyName("qt")]
     public string? QtVersion { get; set; }
 

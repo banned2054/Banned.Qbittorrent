@@ -101,6 +101,13 @@ public class ApplicationService(NetService netService)
     ///     成功时返回 HTTP 200，并返回 JSON 对象，包含应用程序设置的键值对。<br />
     ///     On success, returns HTTP 200 with a JSON object containing key-value pairs of application settings.
     /// </remarks>
+    /// <remarks>
+    ///     Web API v2.17.0 起服务器不再返回 <c>mail_notification_password</c>、<c>proxy_password</c> 和 <c>dyndns_password</c>
+    ///     （任何版本都不返回 <c>web_ui_password</c>），这些属性读取为 <see langword="null"/>；更早版本仍会返回前三个字段。<br/>
+    ///     Starting with Web API v2.17.0 the server no longer returns <c>mail_notification_password</c>, <c>proxy_password</c> or
+    ///     <c>dyndns_password</c> (no version returns <c>web_ui_password</c>), so these properties read as <see langword="null"/>;
+    ///     older versions still return the first three.
+    /// </remarks>
     /// <param name="cancellationToken">取消请求的令牌。<br />Token used to cancel the request.</param>
     public async Task<ApplicationPreferences?> GetApplicationPreferences(CancellationToken cancellationToken = default)
     {
@@ -118,8 +125,22 @@ public class ApplicationService(NetService netService)
     ///     The application preference settings to be updated.
     /// </param>
     /// <remarks>
-    ///     请求会将参数序列化为 JSON，并作为 <c>json</c> 字段提交到 Web API。<br />
-    ///     The request serializes the preferences into JSON and submits it to the Web API as the <c>json</c> field.
+    ///     请求会将参数序列化为 JSON，并作为 <c>json</c> 字段提交到 Web API；值为 <see langword="null"/> 的属性会被省略，
+    ///     因此把 <see cref="GetApplicationPreferences"/> 的结果修改后写回不会清空服务器上未返回的密码字段。<br />
+    ///     The request serializes the preferences into JSON and submits it to the Web API as the <c>json</c> field. Properties whose
+    ///     value is <see langword="null"/> are omitted, so writing back a modified <see cref="GetApplicationPreferences"/> result does
+    ///     not clear password fields the server did not return.
+    /// </remarks>
+    /// <remarks>
+    ///     Web API v2.17.0 起，通过 <see cref="ApplicationPreferences.WebUiPassword"/> 修改 Web UI 密码会终止服务器上其他所有
+    ///     基于 Cookie 的会话（API 密钥会话不受影响），发起修改的当前会话继续有效。当前客户端保留的仍是旧密码，
+    ///     其会话失效或收到 401/403 后的自动重新登录会抛出 <see cref="Exceptions.QbittorrentLoginFailedException"/>，
+    ///     因此修改密码后应使用新密码重新创建客户端。<br />
+    ///     Starting with Web API v2.17.0, changing the Web UI password through <see cref="ApplicationPreferences.WebUiPassword"/>
+    ///     terminates every other cookie-based session on the server (API-key sessions are unaffected) while the current session
+    ///     that submits the change stays valid. This client keeps the previous password, so its automatic re-login after the session
+    ///     expires or a 401/403 fails with <see cref="Exceptions.QbittorrentLoginFailedException"/>; recreate the client with the new
+    ///     password after changing it.
     /// </remarks>
     /// <param name="cancellationToken">取消请求的令牌。<br />Token used to cancel the request.</param>
     public async Task SetApplicationPreferences(
@@ -285,6 +306,11 @@ public class ApplicationService(NetService netService)
     /// <param name="directoryPath">qBittorrent 主机上的目录路径。<br />Directory path on the qBittorrent host.</param>
     /// <param name="cancellationToken">取消请求的令牌。<br />Token used to cancel the request.</param>
     /// <returns>目录内容路径列表。<br />The directory content paths.</returns>
+    /// <exception cref="Exceptions.QbittorrentNotFoundException">路径不存在或不是目录。<br />The path does not exist or is not a directory.</exception>
+    /// <exception cref="Exceptions.QbittorrentForbiddenException">
+    /// Web API v2.17.0 起，目录存在但服务器无法读取；更早版本此时返回空列表。<br />
+    /// Starting with Web API v2.17.0, the directory exists but the server cannot read it; earlier versions return an empty list instead.
+    /// </exception>
     public async Task<List<string>> GetDirectoryContent(
         string directoryPath, CancellationToken cancellationToken = default)
     {
@@ -306,6 +332,11 @@ public class ApplicationService(NetService netService)
     /// <param name="directoryPath">qBittorrent 主机上的目录路径。<br />Directory path on the qBittorrent host.</param>
     /// <param name="cancellationToken">取消请求的令牌。<br />Token used to cancel the request.</param>
     /// <returns>每个目录项的元数据。<br />Metadata for each directory entry.</returns>
+    /// <exception cref="Exceptions.QbittorrentNotFoundException">路径不存在或不是目录。<br />The path does not exist or is not a directory.</exception>
+    /// <exception cref="Exceptions.QbittorrentForbiddenException">
+    /// Web API v2.17.0 起，目录存在但服务器无法读取；更早版本此时返回空列表。<br />
+    /// Starting with Web API v2.17.0, the directory exists but the server cannot read it; earlier versions return an empty list instead.
+    /// </exception>
     public async Task<List<Dictionary<string, JsonElement>>> GetDirectoryContentWithMetadata(
         string directoryPath, CancellationToken cancellationToken = default)
     {

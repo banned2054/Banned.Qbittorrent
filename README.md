@@ -73,7 +73,8 @@ if (preferences is not null)
 
 ## 🔄 Compatibility
 
-The client supports qBittorrent Web API versions through v2.16.2, including the qBittorrent 5.3.0 endpoints.
+The client supports qBittorrent Web API versions through v2.17.0, including the qBittorrent 5.3.0 endpoints
+and the fields added to Web API 2.17.0 builds.
 Versioned operations check the server API version and throw `QbittorrentNotSupportedException` before sending
 requests to older servers. See the [CHANGELOG](https://github.com/banned2054/Banned.Qbittorrent/blob/main/Docs/CHANGELOG.md)
 for endpoint additions and compatibility changes.

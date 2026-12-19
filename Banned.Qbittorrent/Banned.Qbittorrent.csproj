@@ -3,7 +3,7 @@
 	<PropertyGroup>
 		<TargetFrameworks>net11.0;net10.0;net9.0;net8.0</TargetFrameworks>
 		<PackageId>Banned.Qbittorrent</PackageId>
-		<Version>2.0.0</Version>
+		<Version>2.1.0</Version>
 		<IsAotCompatible>true</IsAotCompatible>
 		<RepositoryUrl>https://github.com/banned2054/Banned.Qbittorrent</RepositoryUrl>
 		<Authors>banned</Authors>
@@ -15,14 +15,14 @@
 		<Description>A .NET client library for qBittorrent's Web API</Description>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageReleaseNotes>
-			Version 2.0.0 replaces the string-based application version with the ApplicationVersion type, a breaking change for version queries and direct TorrentService construction, and fixes setting file priorities.
+			Version 2.1.0 completes Web API v2.17.0 coverage with a per-torrent tracker flag and two preference fields, and documents the write-only password fields and the new 403 response of getDirectoryContent.
 
-			- Adds ApplicationVersion with numeric comparison, shared compatibility constants, and lossless round-tripping of server version strings.
-			- Breaking: ApplicationService.GetVersion returns Task&lt;ApplicationVersion&gt; and raises FormatException for unparsable server versions.
-			- Breaking: the TorrentService constructor now requires an ApplicationVersion, and QBittorrentClient.QbittorrentVersion has been removed.
-			- Fixes torrents/filePrio sending the rejected ids parameter instead of id, which caused HTTP 400 responses.
-			- Sends one filePrio request per file on servers below Web API v2.2.0, which reject batched file lists; earlier requests may already be applied on failure or cancellation.
-			- Validates .NET 8, 9, 10, and 11 with 276 tests per target and the NativeAOT smoke application.
+		- Adds TrackerInfo.DisabledForTorrent for the disabled_for_torrent field on the DHT, PeX and LSD rows of torrents/trackers.
+		- Adds ApplicationPreferences.ExcludeFilesWithoutExtension and ApplicationPreferences.LoadTorrentMaxDirectoryDepth (Web API v2.17.0).
+		- Documents that MailNotificationPassword, ProxyPassword and DynamicalDnsPassword are no longer returned by app/preferences on Web API v2.17.0+ and must only be set when they change; SetApplicationPreferences omits null values, so read-modify-write round trips keep the stored passwords.
+		- Documents that changing WebUiPassword terminates every other cookie-based session on Web API v2.17.0+, and that getDirectoryContent answers 403 (QbittorrentForbiddenException) for a directory the server cannot read.
+		- The new properties are nullable; servers that do not return the fields leave them null. No breaking changes.
+		- Validates .NET 8, 9, 10, and 11 with 281 tests per target.
 		</PackageReleaseNotes>
 		<PackageTags>qbittorrent;api;dotnet;httpclient</PackageTags>
 	</PropertyGroup>

@@ -128,6 +128,15 @@ public sealed class ApplicationPreferences
     public string? MailNotificationUserName { get; set; }
 
     /// <summary>SMTP 身份验证密码。<br/>Password for SMTP authentication.</summary>
+    /// <remarks>
+    /// Web API v2.17.0 起仅供写入：服务器不再通过 <c>app/preferences</c> 返回此字段，读取时为 <see langword="null"/>；
+    /// 更早版本仍会返回。<see cref="Services.ApplicationService.SetApplicationPreferences"/> 会省略 <see langword="null"/> 值，
+    /// 因此"读取→修改→写回"不会清空服务器上的密码；仅在密码变更时赋值，赋空字符串会清除密码。<br/>
+    /// Write-only starting with Web API v2.17.0: the server no longer returns this field from <c>app/preferences</c>, so it reads as
+    /// <see langword="null"/>; older versions still return it. <see cref="Services.ApplicationService.SetApplicationPreferences"/>
+    /// omits <see langword="null"/> values, so a read-modify-write round trip does not clear the stored password; set it only when the
+    /// password changes, and note that an empty string clears it.
+    /// </remarks>
     [JsonPropertyName("mail_notification_password")]
     public string? MailNotificationPassword { get; set; }
 
@@ -341,6 +350,15 @@ public sealed class ApplicationPreferences
     public string? ProxyUsername { get; set; }
 
     /// <summary>代理身份验证密码。<br/>Password for proxy authentication.</summary>
+    /// <remarks>
+    /// Web API v2.17.0 起仅供写入：服务器不再通过 <c>app/preferences</c> 返回此字段，读取时为 <see langword="null"/>；
+    /// 更早版本仍会返回。<see cref="Services.ApplicationService.SetApplicationPreferences"/> 会省略 <see langword="null"/> 值，
+    /// 因此"读取→修改→写回"不会清空服务器上的密码；仅在密码变更时赋值，赋空字符串会清除密码。<br/>
+    /// Write-only starting with Web API v2.17.0: the server no longer returns this field from <c>app/preferences</c>, so it reads as
+    /// <see langword="null"/>; older versions still return it. <see cref="Services.ApplicationService.SetApplicationPreferences"/>
+    /// omits <see langword="null"/> values, so a read-modify-write round trip does not clear the stored password; set it only when the
+    /// password changes, and note that an empty string clears it.
+    /// </remarks>
     [JsonPropertyName("proxy_password")]
     public string? ProxyPassword { get; set; }
 
@@ -389,6 +407,22 @@ public sealed class ApplicationPreferences
     public string? WebUiUsername { get; set; }
 
     /// <summary>Web UI 身份验证密码。<br/>Password for Web UI authentication.</summary>
+    /// <remarks>
+    /// 任何版本的 <c>app/preferences</c> 都不返回此字段，读取时为 <see langword="null"/>。通过
+    /// <see cref="Services.ApplicationService.SetApplicationPreferences"/> 写入的是明文，长度至少 6 个字符，否则服务器返回 400。<br/>
+    /// No version of <c>app/preferences</c> returns this field, so it reads as <see langword="null"/>. The value written through
+    /// <see cref="Services.ApplicationService.SetApplicationPreferences"/> is plaintext and must be at least 6 characters long,
+    /// otherwise the server answers 400.
+    /// </remarks>
+    /// <remarks>
+    /// Web API v2.17.0 起，修改密码会终止服务器上其他所有基于 Cookie 的会话（API 密钥会话不受影响），发起修改的会话继续有效。
+    /// 当前客户端保留的仍是旧密码，其会话失效或收到 401/403 后的自动重新登录会抛出
+    /// <see cref="Exceptions.QbittorrentLoginFailedException"/>，因此修改密码后应使用新密码重新创建客户端。<br/>
+    /// Starting with Web API v2.17.0, changing the password terminates every other cookie-based session on the server
+    /// (API-key sessions are unaffected) while the session that submitted the change stays valid. This client keeps the previous
+    /// password, so its automatic re-login after the session expires or a 401/403 fails with
+    /// <see cref="Exceptions.QbittorrentLoginFailedException"/>; recreate the client with the new password after changing it.
+    /// </remarks>
     [JsonPropertyName("web_ui_password")]
     public string? WebUiPassword { get; set; }
 
@@ -484,6 +518,15 @@ public sealed class ApplicationPreferences
     public string? DynamicalDnsUsername { get; set; }
 
     /// <summary>动态 DNS 服务密码。<br/>Password for the dynamic DNS service.</summary>
+    /// <remarks>
+    /// Web API v2.17.0 起仅供写入：服务器不再通过 <c>app/preferences</c> 返回此字段，读取时为 <see langword="null"/>；
+    /// 更早版本仍会返回。<see cref="Services.ApplicationService.SetApplicationPreferences"/> 会省略 <see langword="null"/> 值，
+    /// 因此"读取→修改→写回"不会清空服务器上的密码；仅在密码变更时赋值，赋空字符串会清除密码。<br/>
+    /// Write-only starting with Web API v2.17.0: the server no longer returns this field from <c>app/preferences</c>, so it reads as
+    /// <see langword="null"/>; older versions still return it. <see cref="Services.ApplicationService.SetApplicationPreferences"/>
+    /// omits <see langword="null"/> values, so a read-modify-write round trip does not clear the stored password; set it only when the
+    /// password changes, and note that an empty string clears it.
+    /// </remarks>
     [JsonPropertyName("dyndns_password")]
     public string? DynamicalDnsPassword { get; set; }
 

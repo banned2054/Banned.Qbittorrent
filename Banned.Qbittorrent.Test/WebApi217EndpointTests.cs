@@ -608,6 +608,66 @@ public class WebApi217EndpointTests
         }
     }
 
+    [Test]
+    public async Task SetApplicationPreferences_OmitsNullPasswordsSoRoundTripsKeepStoredSecrets()
+    {
+        // app/preferences on Web API v2.17.0 omits every password field; the round trip must not send them back.
+        var get = CreateNetService(_ => StubHttpMessageHandler.JsonResponse("""{"locale":"en","mail_notification_enabled":true}"""));
+        using (get.NetService)
+        using (get.HttpClient)
+        {
+            var service     = new ApplicationService(get.NetService);
+            var preferences = await service.GetApplicationPreferences();
+            Multiple(() =>
+            {
+                That(preferences!.MailNotificationPassword, Is.Null);
+                That(preferences.ProxyPassword, Is.Null);
+                That(preferences.DynamicalDnsPassword, Is.Null);
+                That(preferences.WebUiPassword, Is.Null);
+            });
+
+            preferences!.Locale = "zh";
+            await service.SetApplicationPreferences(preferences);
+
+            var body = DecodeForm(get.Handler.Requests[1]);
+            Multiple(() =>
+            {
+                That(body, Does.Contain("\"locale\":\"zh\""));
+                That(body, Does.Contain("\"mail_notification_enabled\":true"));
+                That(body, Does.Not.Contain("mail_notification_password"));
+                That(body, Does.Not.Contain("proxy_password"));
+                That(body, Does.Not.Contain("dyndns_password"));
+                That(body, Does.Not.Contain("web_ui_password"));
+            });
+        }
+    }
+
+    [Test]
+    public void GetDirectoryContent_MapsUnreadableDirectoryForbiddenAndMissingPathNotFound()
+    {
+        var forbidden = CreateNetService(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
+                                 { Content = new StringContent("Directory is not readable") });
+        using (forbidden.NetService)
+        using (forbidden.HttpClient)
+        {
+            var exception = ThrowsAsync<QbittorrentForbiddenException>(async () =>
+                                                                        await new ApplicationService(forbidden.NetService)
+                                                                           .GetDirectoryContent("/restricted"));
+            That(exception!.Message, Is.EqualTo("Forbidden"));
+            That(forbidden.Handler.Requests, Has.Count.EqualTo(1));
+        }
+
+        var notFound = CreateNetService(_ => new HttpResponseMessage(HttpStatusCode.NotFound)
+                                 { Content = new StringContent("Directory does not exist") });
+        using (notFound.NetService)
+        using (notFound.HttpClient)
+        {
+            ThrowsAsync<QbittorrentNotFoundException>(async () =>
+                                                          await new ApplicationService(notFound.NetService)
+                                                             .GetDirectoryContentWithMetadata("/missing"));
+        }
+    }
+
     private static (NetService NetService, HttpClient HttpClient, StubHttpMessageHandler Handler)
         CreateNetService(Func<HttpRequestMessage, HttpResponseMessage> responseFactory, ApiVersion? apiVersion = null)
     {

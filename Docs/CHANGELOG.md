@@ -6,6 +6,7 @@ This format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## 📘 Versions
 
+- [v2.1.0](#-release-v210--web-api-2170-follow-up-fields-and-write-only-passwords)
 - [v2.0.0](#-release-v200--application-version-type--file-priority-fixes)
 - [v1.8.0](#-release-v180--web-api-updates-and-backward-compatibility)
 - [v1.7.0](#-release-v170--upstream-api-parity-and-qbittorrent-530-support)
@@ -25,6 +26,38 @@ This format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - [v0.0.7](#-release-v007--qbittorrent-net-client-refinement)
 - [v0.0.6](#-release-v006--qbittorrent-net-client-enhancement)
 - [v0.0.5](#-release-v005--qbittorrent-net-client-update)
+
+## 🚀 Release v2.1.0 — Web API 2.17.0 Follow-up Fields and Write-only Passwords
+
+**Release Date:** 2026-12-20
+
+This release adds the remaining Web API v2.17.0 response and preference fields that reached upstream after 1.8.0, and documents the 2.17.0 behaviour changes that affect existing members: three password fields are no longer returned by `app/preferences`, changing the Web UI password terminates other sessions, and `app/getDirectoryContent` answers `403` for an unreadable directory. There are no breaking changes.
+
+### ✨ Added
+
+- Added `TrackerInfo.DisabledForTorrent` (`bool?`) for the `disabled_for_torrent` field of `torrents/trackers`. It is `true` when DHT, PeX or LSD is enabled globally but disabled for the torrent (a private torrent or a per-torrent override), in which case `Status` is `Disabled`. The field only appears on the `** [DHT] **`, `** [PeX] **` and `** [LSD] **` rows; regular trackers, globally disabled protocols and servers without the field leave it `null`. Upstream added it during Web API v2.17.0 development without listing it in the WebAPI changelog.
+- Added `ApplicationPreferences.ExcludeFilesWithoutExtension` (`bool?`) for `exclude_files_without_extension`, which sets files whose name has no extension to "Do not download" (Web API v2.17.0).
+- Added `ApplicationPreferences.LoadTorrentMaxDirectoryDepth` (`int?`) for `load_torrent_max_directory_depth` (Web API v2.17.0).
+
+### 🔧 Changed
+
+- `MailNotificationPassword`, `ProxyPassword` and `DynamicalDnsPassword` are documented as write-only starting with Web API v2.17.0: `app/preferences` no longer returns them, so they read as `null` on those servers, while older servers still return them. `SetApplicationPreferences` already omits `null` values, so modifying a `GetApplicationPreferences` result and writing it back does not clear the stored passwords. Set them only when the password changes; an empty string clears the password.
+- `WebUiPassword` is documented together with the Web API v2.17.0 session change: changing the password through `app/setPreferences` terminates every other cookie-based session on the server (API-key sessions are unaffected) while the session that submitted the change stays valid. This client keeps the previous password, so its automatic re-login after the session expires or a `401`/`403` fails with `QbittorrentLoginFailedException`; recreate the client with the new password after changing it. The property is never returned by any version, and the plaintext must be at least 6 characters long or the server answers `400`.
+- `GetDirectoryContent` and `GetDirectoryContentWithMetadata` document that Web API v2.17.0+ answers `403` (`QbittorrentForbiddenException`) when `dirPath` exists but the server cannot read it; earlier versions return an empty list instead. A missing path or a path that is not a directory still answers `404` (`QbittorrentNotFoundException`).
+- `BuildInfo.QtVersion` is documented as the runtime Qt library version reported by qBittorrent 5.3.1 and later; earlier versions report the build-time Qt version.
+- The README compatibility statement now names Web API v2.17.0, which 1.8.0 already supported.
+
+### ⚠️ Compatibility
+
+- No breaking changes. The three new properties are nullable, and servers that do not return the fields leave them `null`, so responses from every supported Web API version keep deserializing.
+- The new properties are not gated on `ApiVersion`: upstream kept adding to 2.17.0 without bumping the version, qBittorrent 5.3.0 and 5.3.1 ship Web API 2.16.2, and builds that both report 2.17.0 can differ in which of these fields they return.
+- Because the client treats `403` as an authentication failure and re-logins once before retrying, an unreadable directory now costs one extra `auth/login` request before `QbittorrentForbiddenException` is raised. The final exception is unchanged in shape.
+- Request forms, cancellation, HTTP exception mapping, authentication recovery, retry policies, and the streaming JSON deserialization are unchanged.
+
+### 🧪 Tests
+
+- Added 5 tests to `WebApi217EndpointTests`: `disabled_for_torrent` deserialization for `true`, `false` and a missing field; the two new preference fields on read (present and missing) and write; the read-modify-write round trip that must not send back `mail_notification_password`, `proxy_password`, `dyndns_password` or `web_ui_password`; and the `403`/`404` mapping of `getDirectoryContent`. The suite now contains 281 tests per target.
+- All 281 tests pass on each of .NET 8, 9, 10, and 11 (1,124 test executions), and the Release build of the solution, including the NativeAOT smoke project, completes with 0 warnings and 0 errors.
 
 ## 🚀 Release v2.0.0 — Application Version Type & File Priority Fixes
 

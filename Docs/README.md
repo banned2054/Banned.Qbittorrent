@@ -73,7 +73,7 @@ if (preferences is not null)
 
 ## 🔄 兼容性
 
-本库支持最高至 Web API v2.16.2 的 qBittorrent 版本，包括 qBittorrent 5.3.0 新增端点。
+本库支持最高至 Web API v2.17.0 的 qBittorrent 版本，包括 qBittorrent 5.3.0 新增端点以及 Web API 2.17.0 构建中新增的字段。
 带版本要求的操作会先检查服务端 API 版本；在较旧服务器上会在发送请求前抛出
 `QbittorrentNotSupportedException`。端点新增和兼容性变化请参阅[更新日志](https://github.com/banned2054/Banned.Qbittorrent/blob/main/Docs/CHANGELOG.md)。
 
