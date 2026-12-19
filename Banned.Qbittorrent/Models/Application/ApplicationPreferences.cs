@@ -37,6 +37,16 @@ public sealed class ApplicationPreferences
     [JsonPropertyName("incomplete_files_ext")]
     public bool? IncompleteFilesExt { get; set; }
 
+    /// <summary>是否排除没有扩展名的文件。<br/>Whether files without an extension are excluded.</summary>
+    /// <remarks>
+    /// 启用后，名称不含扩展名的文件（如 <c>readme</c>、<c>setup.</c>）会被自动设为"不下载"。
+    /// 随 Web API v2.17.0 引入，更早版本不返回该字段。<br/>
+    /// When enabled, files whose name has no extension (for example <c>readme</c> or <c>setup.</c>) are automatically set to
+    /// "Do not download". Introduced with Web API v2.17.0; older servers do not return this field.
+    /// </remarks>
+    [JsonPropertyName("exclude_files_without_extension")]
+    public bool? ExcludeFilesWithoutExtension { get; set; }
+
     #endregion
 
     #region Torrent Management Mode (自动管理模式)
@@ -549,6 +559,11 @@ public sealed class ApplicationPreferences
     #endregion
 
     #region Advanced & Libtorrent (高级设置)
+
+    /// <summary>加载种子时遍历目录的最大深度。<br/>Maximum directory depth when loading torrents.</summary>
+    /// <remarks>随 Web API v2.17.0 引入，更早版本不返回该字段。<br/>Introduced with Web API v2.17.0; older servers do not return this field.</remarks>
+    [JsonPropertyName("load_torrent_max_directory_depth")]
+    public int? LoadTorrentMaxDirectoryDepth { get; set; }
 
     /// <summary>异步 I/O 线程数。<br/>Number of asynchronous I/O threads.</summary>
     [JsonPropertyName("async_io_threads")]

@@ -534,6 +534,80 @@ public class WebApi217EndpointTests
         }
     }
 
+    [Test]
+    public async Task GetTorrentTrackers_DeserializesDisabledForTorrentAndKeepsMissingNull()
+    {
+        const string json =
+            // DHT/PeX/LSD rows are the only ones that carry disabled_for_torrent; regular trackers never do.
+            """[{"url":"** [DHT] **","status":0,"disabled_for_torrent":true,"tier":-1,"msg":"","num_peers":0,"num_seeds":0,"num_leeches":0,"num_downloaded":0},{"url":"** [PeX] **","status":0,"disabled_for_torrent":false,"tier":-1,"msg":"","num_peers":0,"num_seeds":0,"num_leeches":0,"num_downloaded":0},{"url":"https://tracker.example/announce","status":2,"tier":0,"msg":"","num_peers":3,"num_seeds":1,"num_leeches":2,"num_downloaded":10}]""";
+        var (netService, httpClient, _) = CreateNetService(_ => StubHttpMessageHandler.JsonResponse(json));
+        using (netService)
+        using (httpClient)
+        {
+            var trackers = await new TorrentService(netService, Supported, ApplicationVersion.V4_3_3)
+               .GetTorrentTrackers("abc123");
+            Multiple(() =>
+            {
+                That(trackers, Has.Count.EqualTo(3));
+                That(trackers![0].DisabledForTorrent, Is.True);
+                That(trackers[1].DisabledForTorrent, Is.False);
+                That(trackers[2].DisabledForTorrent, Is.Null);
+                That(trackers[0].Status, Is.EqualTo(EnumTrackerStatus.Disabled));
+            });
+        }
+    }
+
+    [Test]
+    public async Task GetApplicationPreferences_DeserializesDirectoryDepthAndExtensionFieldsAndKeepsMissingNull()
+    {
+        var present = CreateNetService(_ => StubHttpMessageHandler.JsonResponse(
+            """{"exclude_files_without_extension":true,"load_torrent_max_directory_depth":50}"""));
+        using (present.NetService)
+        using (present.HttpClient)
+        {
+            var preferences = await new ApplicationService(present.NetService).GetApplicationPreferences();
+            Multiple(() =>
+            {
+                That(preferences!.ExcludeFilesWithoutExtension, Is.True);
+                That(preferences.LoadTorrentMaxDirectoryDepth, Is.EqualTo(50));
+            });
+        }
+
+        var missing = CreateNetService(_ => StubHttpMessageHandler.JsonResponse("""{"locale":"en"}"""));
+        using (missing.NetService)
+        using (missing.HttpClient)
+        {
+            var preferences = await new ApplicationService(missing.NetService).GetApplicationPreferences();
+            Multiple(() =>
+            {
+                That(preferences!.ExcludeFilesWithoutExtension, Is.Null);
+                That(preferences.LoadTorrentMaxDirectoryDepth, Is.Null);
+            });
+        }
+    }
+
+    [Test]
+    public async Task SetApplicationPreferences_SendsDirectoryDepthAndExtensionFields()
+    {
+        var post = CreateNetService(_ => StubHttpMessageHandler.JsonResponse(""));
+        using (post.NetService)
+        using (post.HttpClient)
+        {
+            await new ApplicationService(post.NetService).SetApplicationPreferences(new ApplicationPreferences
+            {
+                ExcludeFilesWithoutExtension = false,
+                LoadTorrentMaxDirectoryDepth = 20
+            });
+
+            var body = DecodeForm(post.Handler.Requests.Single());
+            Multiple(() =>
+            {
+                That(body, Does.Contain("\"exclude_files_without_extension\":false"));
+                That(body, Does.Contain("\"load_torrent_max_directory_depth\":20"));
+            });
+        }
+    }
+
     private static (NetService NetService, HttpClient HttpClient, StubHttpMessageHandler Handler)
         CreateNetService(Func<HttpRequestMessage, HttpResponseMessage> responseFactory, ApiVersion? apiVersion = null)
     {

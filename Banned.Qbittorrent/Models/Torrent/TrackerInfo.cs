@@ -24,6 +24,24 @@ public class TrackerInfo
     public EnumTrackerStatus Status { get; set; }
 
     /// <summary>
+    /// 对应协议是否已全局启用但对当前种子禁用。<br/>
+    /// Whether the protocol is enabled globally but disabled for this torrent.
+    /// </summary>
+    /// <remarks>
+    /// 仅出现在 <c>** [DHT] **</c>、<c>** [PeX] **</c>、<c>** [LSD] **</c> 三行，此时 <see cref="Status"/> 为 Disabled。<br/>
+    /// Only present on the <c>** [DHT] **</c>, <c>** [PeX] **</c> and <c>** [LSD] **</c> rows, where <see cref="Status"/> is Disabled.
+    /// </remarks>
+    /// <remarks>
+    /// 普通 Tracker、协议被全局禁用、以及不支持该字段的服务器都不会返回它，读取为 <see langword="null"/>。
+    /// 该字段在 Web API v2.17.0 开发期间加入，未列入上游 changelog，因此同为 2.17.0 的构建也可能不含该字段。<br/>
+    /// Regular trackers, globally disabled protocols, and servers without the field omit it, so it reads as <see langword="null"/>.
+    /// It was added during Web API v2.17.0 development and is not listed in the upstream changelog, so builds that both report
+    /// 2.17.0 may differ in whether they include it.
+    /// </remarks>
+    [JsonPropertyName("disabled_for_torrent")]
+    public bool? DisabledForTorrent { get; set; }
+
+    /// <summary>
     /// Tracker 的层级（优先级）。<br/>
     /// Tracker tier.
     /// </summary>
